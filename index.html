@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Market Tracker Pro (PWA)</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <meta name="theme-color" content="#0b0c0f" />
+  <style>
+    :root {
+      --bg: #0b0c0f;
+      --panel: #111317;
+      --panel-2: #161a20;
+      --text: #e8ecf1;
+      --muted: #9aa4af;
+      --accent: #3b82f6;
+      --radius: 14px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: var(--bg); color: var(--text);
+      font: 14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji", "Segoe UI Emoji";
+    }
+    header { position: sticky; top: 0; z-index: 10; background: linear-gradient(180deg, rgba(11,12,15,.95), rgba(11,12,15,.75)); backdrop-filter: blur(8px); border-bottom: 1px solid #1f2430; }
+    .wrap { max-width: 1320px; margin: 0 auto; padding: 12px 16px; display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; }
+    h1 { font-size: 16px; margin: 0; font-weight: 700; letter-spacing: .2px; }
+    h1 small { color: var(--muted); font-weight: 500; margin-left: .6rem; }
+    .search { display: flex; gap: 8px; align-items: stretch; }
+    .search input { width: 280px; background: var(--panel-2); color: var(--text); border: 1px solid #262b35; outline: none; padding: 10px 12px; border-radius: var(--radius); }
+    .search button { background: var(--accent); color: white; font-weight: 700; border: 0; padding: 10px 14px; border-radius: var(--radius); cursor: pointer; }
+    main { max-width: 1320px; margin: 16px auto; padding: 0 16px; display: grid; gap: 16px; }
+    .grid-2 { display: grid; gap: 16px; grid-template-columns: 1.3fr 1fr; }
+    .grid-3 { display: grid; gap: 16px; grid-template-columns: 1fr 1fr 1fr; }
+    .panel { background: var(--panel); border: 1px solid #1f2430; border-radius: var(--radius); padding: 12px; }
+    .panel h2 { margin: 0 0 10px; font-size: 13px; color: var(--muted); letter-spacing: .3px; text-transform: uppercase; }
+    .widgets { display: grid; gap: 16px; }
+    .row { display: grid; gap: 16px; grid-template-columns: 1fr 1fr; }
+    footer { color: var(--muted); text-align: center; padding: 20px 0 60px; }
+    .note { color: var(--muted); font-size: 12px; }
+    @media (max-width: 1100px) { .grid-2 { grid-template-columns: 1fr; } .grid-3 { grid-template-columns: 1fr; } .search input { width: 190px; } }
+    a { color: #8ab4ff; text-decoration: none; } a:hover { text-decoration: underline; }
+    /* Multi-source quotes bar */
+    .quotes { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); }
+    .quote { background: var(--panel-2); border: 1px solid #1f2430; border-radius: 12px; padding: 10px; display: grid; gap: 2px; }
+    .quote .sym { font-weight: 700; font-size: 13px; }
+    .quote .src { color: var(--muted); font-size: 11px; }
+    .quote .price { font-size: 18px; font-weight: 800; }
+    .quote .delta { font-size: 12px; }
+    .up { color: #22c55e; } .down { color: #ef4444; }
+
+    /* News */
+    .news { display: grid; gap: 10px; }
+    .news-item { background: var(--panel-2); border: 1px solid #1f2430; border-radius: 12px; padding: 10px; }
+    .news-item .src { color: var(--muted); font-size: 11px; }
+    .news-item .title { font-weight: 700; }
+    .news-item .time { color: var(--muted); font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>Market Tracker Pro <small>PWA • multi-source quotes + global trends + macro news</small></h1>
+      <form class="search" id="symbol-form">
+        <input id="symbol-input" type="text" placeholder="Type a symbol (e.g., NVDA, QQQ, ES1!, GC1!, USDJPY, BTC)" />
+        <button type="submit">Open Chart</button>
+      </form>
+    </div>
+  </header>
+
+  <main>
+    <!-- Multi-source quotes -->
+    <section class="panel">
+      <h2>Multi-Source Quotes (Realtime-ish)</h2>
+      <div class="quotes" id="quotes"></div>
+      <p class="note">Sources: Stooq (US equities/ETFs), CoinGecko (crypto), exchangerate.host (FX). You can add paid APIs (Finnhub/TwelveData/Polygon) inside this file for more assets & true real-time.</p>
+    </section>
+
+    <!-- Global market trends -->
+    <section class="panel">
+      <h2>Global Market Trends</h2>
+      <div class="grid-2">
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-overview.js" async>
+          {
+            "colorTheme": "dark",
+            "dateRange": "1M",
+            "showChart": true,
+            "locale": "en",
+            "largeChartUrl": "",
+            "isTransparent": true,
+            "showSymbolLogo": true,
+            "width": "100%",
+            "height": 460,
+            "plotLineColorGrowing": "rgba(34, 197, 94, 1)",
+            "plotLineColorFalling": "rgba(239, 68, 68, 1)",
+            "gridLineColor": "rgba(42, 46, 57, 0.5)",
+            "scaleFontColor": "rgba(122, 134, 153, 1)",
+            "belowLineFillColorGrowing": "rgba(34, 197, 94, 0.12)",
+            "belowLineFillColorFalling": "rgba(239, 68, 68, 0.12)",
+            "symbolActiveColor": "rgba(62, 83, 226, 0.3)",
+            "tabs": [
+              {"title": "Americas","symbols":[
+                {"s":"INDEX:SPX","d":"S&P 500"},
+                {"s":"NASDAQ:NDX","d":"Nasdaq 100"},
+                {"s":"DJI","d":"Dow Jones"},
+                {"s":"BMFBOVESPA:IBOV","d":"Bovespa"}]},
+              {"title": "EMEA","symbols":[
+                {"s":"XETR:DAX","d":"DAX"},
+                {"s":"EURONEXT:PX1","d":"CAC 40"},
+                {"s":"INDEX:UKX","d":"FTSE 100"}]},
+              {"title": "Asia-Pacific","symbols":[
+                {"s":"INDEX:NKY","d":"Nikkei 225"},
+                {"s":"SSE:000001","d":"SSE Composite"},
+                {"s":"INDEX:HSI","d":"Hang Seng"},
+                {"s":"NSE:NIFTY","d":"NIFTY 50"}]}
+            ]
+          }
+          </script>
+        </div>
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-stock-heatmap.js" async>
+          {
+            "exchanges": ["US"],
+            "dataSource": "SPX500",
+            "grouping": "sector",
+            "blockSize": "market_cap_basic",
+            "blockColor": "change",
+            "locale": "en",
+            "colorTheme": "dark",
+            "isTransparent": true,
+            "width": "100%",
+            "height": 460
+          }
+          </script>
+        </div>
+      </div>
+    </section>
+
+    <!-- Live chart + side widgets -->
+    <div class="grid-2">
+      <section class="panel">
+        <h2>Live Chart</h2>
+        <div class="tradingview-widget-container" id="main-chart">
+          <div class="tradingview-widget-container__widget"></div>
+        </div>
+      </section>
+      <aside class="widgets">
+        <section class="panel">
+          <h2>FX, Crypto & Yields</h2>
+          <div class="tradingview-widget-container">
+            <div class="tradingview-widget-container__widget"></div>
+            <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+            {
+              "width": "100%","height": 420,"showSymbolLogo": true,"colorTheme":"dark","isTransparent": true,"locale":"en",
+              "symbolsGroups":[
+                {"name":"FX Majors","symbols":[{"name":"FX:USDJPY"},{"name":"FX:EURUSD"},{"name":"FX:GBPUSD"},{"name":"FX:AUDUSD"}]},
+                {"name":"Crypto","symbols":[{"name":"CRYPTO:BTCUSD"},{"name":"CRYPTO:ETHUSD"},{"name":"CRYPTO:SOLUSD"}]},
+                {"name":"US Yields","symbols":[{"name":"TVC:US02Y"},{"name":"TVC:US10Y"},{"name":"TVC:US30Y"}]}
+              ]
+            }
+            </script>
+          </div>
+        </section>
+        <section class="panel">
+          <h2>Macro News (CBs • CPI • Jobs)</h2>
+          <div id="news" class="news"></div>
+          <p class="note">Feeds: Fed/ECB/BoJ press releases, BLS (CPI & Employment), BEA (PCE), Eurostat (HICP), ONS (UK).</p>
+        </section>
+      </aside>
+    </div>
+
+    <!-- Sector ETFs & Mega-cap stocks -->
+    <div class="row">
+      <section class="panel">
+        <h2>Sector ETFs</h2>
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+          {
+            "width": "100%", "height": 380, "showSymbolLogo": true, "colorTheme": "dark", "isTransparent": true, "locale": "en",
+            "symbolsGroups":[
+              {"name":"Sectors (US)","symbols":[
+                {"name":"AMEX:XLK","displayName":"Tech XLK"},
+                {"name":"AMEX:XLF","displayName":"Financials XLF"},
+                {"name":"AMEX:XLY","displayName":"Cons Disc XLY"},
+                {"name":"AMEX:XLP","displayName":"Cons Staples XLP"},
+                {"name":"AMEX:XLE","displayName":"Energy XLE"},
+                {"name":"AMEX:XLV","displayName":"Health XLV"},
+                {"name":"AMEX:XLI","displayName":"Industrials XLI"},
+                {"name":"AMEX:XLRE","displayName":"Real Estate XLRE"},
+                {"name":"AMEX:XLU","displayName":"Utilities XLU"},
+                {"name":"AMEX:XLC","displayName":"Comm Svcs XLC"}
+              ]}
+            ]
+          }
+          </script>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Mega-cap Watch</h2>
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+          {
+            "width": "100%", "height": 380, "showSymbolLogo": true, "colorTheme": "dark", "isTransparent": true, "locale": "en",
+            "symbolsGroups":[
+              {"name":"US Mega Caps","symbols":[
+                {"name":"NASDAQ:AAPL","displayName":"Apple"},
+                {"name":"NASDAQ:MSFT","displayName":"Microsoft"},
+                {"name":"NASDAQ:NVDA","displayName":"NVIDIA"},
+                {"name":"NASDAQ:GOOGL","displayName":"Alphabet"},
+                {"name":"NASDAQ:AMZN","displayName":"Amazon"},
+                {"name":"NASDAQ:META","displayName":"Meta"},
+                {"name":"NASDAQ:TSLA","displayName":"Tesla"}
+              ]}
+            ]
+          }
+          </script>
+        </div>
+      </section>
+    </div>
+
+    <!-- ETFs & Futures/Commodities (from earlier build) -->
+    <div class="row">
+      <section class="panel">
+        <h2>ETFs & US Stocks (Watchlist)</h2>
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+          {
+            "width": "100%", "height": 380, "showSymbolLogo": true, "colorTheme": "dark", "isTransparent": true, "locale": "en",
+            "symbolsGroups":[
+              {"name":"ETFs","symbols":[
+                {"name":"NASDAQ:QQQ"},{"name":"NYSEARCA:SPY"},{"name":"NYSEARCA:VOO"},{"name":"NYSEARCA:VT"},{"name":"NYSEARCA:EFA"}]},
+              {"name":"US Stocks","symbols":[
+                {"name":"NASDAQ:NVDA"},{"name":"NASDAQ:AAPL"},{"name":"NASDAQ:MSFT"},{"name":"NASDAQ:AMD"},{"name":"NYSE:BA"}]}
+            ]
+          }
+          </script>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Futures, Commodities & Dollar</h2>
+        <div class="tradingview-widget-container">
+          <div class="tradingview-widget-container__widget"></div>
+          <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-market-quotes.js" async>
+          {
+            "width": "100%", "height": 380, "showSymbolLogo": true, "colorTheme": "dark", "isTransparent": true, "locale": "en",
+            "symbolsGroups":[
+              {"name":"Futures","symbols":[
+                {"name":"CME_MINI:ES1!","displayName":"S&P 500 Fut"},
+                {"name":"CME_MINI:NQ1!","displayName":"Nasdaq 100 Fut"},
+                {"name":"COMEX:GC1!","displayName":"Gold Fut"},
+                {"name":"NYMEX:CL1!","displayName":"Crude Oil Fut"}]},
+              {"name":"Spot & Index","symbols":[
+                {"name":"TVC:GOLD","displayName":"Gold (Spot)"},
+                {"name":"TVC:USOIL","displayName":"WTI (Spot)"},
+                {"name":"TVC:DXY","displayName":"US Dollar Index"}]}
+            ]
+          }
+          </script>
+        </div>
+      </section>
+    </div>
+
+    <!-- Ticker tape -->
+    <section class="panel">
+      <h2>Quick Ticker Tape</h2>
+      <div class="tradingview-widget-container">
+        <div class="tradingview-widget-container__widget"></div>
+        <script type="text/javascript" src="https://s3.tradingview.com/external-embedding/embed-widget-ticker-tape.js" async>
+        {
+          "symbols": [
+            {"proName":"INDEX:SPX","title":"S&P 500"},
+            {"proName":"NASDAQ:NDX","title":"Nasdaq 100"},
+            {"proName":"CME_MINI:ES1!","title":"S&P Fut"},
+            {"proName":"CRYPTO:BTCUSD","title":"BTC/USD"},
+            {"proName":"TVC:GOLD","title":"Gold"},
+            {"proName":"TVC:US10Y","title":"US 10Y"}
+          ],
+          "colorTheme":"dark","isTransparent":true,"displayMode":"adaptive","locale":"en"
+        }
+        </script>
+      </div>
+      <p class="note">Install this PWA: browser menu → <b>Add to Home Screen</b> (mobile) or <b>Install</b> (desktop). Timezone defaults to Asia/Tokyo in the main chart.</p>
+    </section>
+
+    <footer>
+      Built with TradingView + public APIs (Stooq, CoinGecko, exchangerate.host) + RSS (rss2json).<br/>
+      <span class="note">For education only. Not investment advice.</span>
+    </footer>
+  </main>
+
+  <script type="text/javascript" src="https://s3.tradingview.com/tv.js"></script>
+  <script>
+    // ===== PWA install =====
+    if ("serviceWorker" in navigator) {
+      navigator.serviceWorker.register("./sw.js");
+    }
+
+    // ===== TradingView Chart =====
+    function renderChart(symbol) {
+      const container = document.querySelector("#main-chart .tradingview-widget-container__widget");
+      container.innerHTML = "";
+      new TradingView.widget({
+        "autosize": true,
+        "symbol": symbol || "NASDAQ:QQQ",
+        "interval": "60",
+        "timezone": "Asia/Tokyo",
+        "theme": "dark",
+        "style": "1",
+        "locale": "en",
+        "allow_symbol_change": true,
+        "hide_volume": false,
+        "calendar": true,
+        "support_host": "https://www.tradingview.com",
+        "container_id": container
+      });
+    }
+    renderChart();
+
+    const form = document.getElementById("symbol-form");
+    const input = document.getElementById("symbol-input");
+    form.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const sym = (input.value || "").trim();
+      if (!sym) return;
+      renderChart(sym);
+      addQuote(sym); // also add to multi-source quotes
+      input.blur();
+    });
+
+    // ===== Multi-source quotes (no keys) =====
+    const quotesEl = document.getElementById("quotes");
+
+    function quoteCard(symbol, source, price, delta=null) {
+      const el = document.createElement("div");
+      el.className = "quote";
+      el.innerHTML = `
+        <div class="sym">${symbol}</div>
+        <div class="src">${source}</div>
+        <div class="price">${price ?? "—"}</div>
+        <div class="delta ${delta>0?"up": delta<0?"down":""}">${delta===null?"": (delta>0? "▲":"▼") } ${delta===null?"": Math.abs(delta).toFixed(2)}%</div>
+      `;
+      return el;
+    }
+
+    function toStooq(symbol) {
+      const s = symbol.trim().toLowerCase();
+      if (s.includes(":")) return null;
+      if (/^[a-z.]+$/.test(s)) return `${s}.us`;
+      return null;
+    }
+
+    async function fetchStooq(symbol) {
+      try {
+        const stooqSym = toStooq(symbol);
+        if (!stooqSym) return null;
+        const url = `https://stooq.com/q/l/?s=${encodeURIComponent(stooqSym)}&f=sd2t2ohlcv&h&e=csv`;
+        const res = await fetch(url);
+        const csv = await res.text();
+        const lines = csv.trim().split(/\r?\n/);
+        if (lines.length < 2) return null;
+        const cols = lines[1].split(",");
+        const close = parseFloat(cols[6]);
+        const open = parseFloat(cols[3]);
+        const delta = (close && open) ? ((close - open) / open) * 100 : null;
+        return { price: close, changePct: delta };
+      } catch (e) { return null; }
+    }
+
+    const cgMap = {"BTC":"bitcoin","ETH":"ethereum","SOL":"solana","XRP":"ripple","ADA":"cardano"};
+    async function fetchCoinGecko(symbol) {
+      const base = symbol.toUpperCase();
+      const id = cgMap[base];
+      if (!id) return null;
+      try {
+        const url = `https://api.coingecko.com/api/v3/simple/price?ids=${id}&vs_currencies=usd&include_24hr_change=true`;
+        const res = await fetch(url);
+        const j = await res.json();
+        const price = j?.[id]?.usd;
+        const delta = j?.[id]?.usd_24h_change;
+        if (price==null) return null;
+        return { price, changePct: delta };
+      } catch (e) { return null; }
+    }
+
+    async function fetchFX(symbol) {
+      const s = symbol.toUpperCase().replace(/[^A-Z]/g,"");
+      if (s.length !== 6) return null;
+      const base = s.slice(0,3), quote = s.slice(3);
+      try {
+        const url = `https://api.exchangerate.host/latest?base=${base}&symbols=${quote}`;
+        const res = await fetch(url);
+        const j = await res.json();
+        const price = j?.rates?.[quote];
+        if (!price) return null;
+        return { price, changePct: null };
+      } catch (e) { return null; }
+    }
+
+    async function addQuote(symbol) {
+      const card = quoteCard(symbol, "loading…", "—");
+      quotesEl.prepend(card);
+      let data = await fetchCoinGecko(symbol), src = null;
+      if (data) src = "CoinGecko";
+      if (!data) { data = await fetchFX(symbol); if (data) src = "exchangerate.host"; }
+      if (!data) { data = await fetchStooq(symbol); if (data) src = "Stooq"; }
+      if (data) {
+        card.querySelector(".src").textContent = src;
+        card.querySelector(".price").textContent = (typeof data.price === "number") ? data.price.toLocaleString(undefined, {maximumFractionDigits: 6}) : data.price;
+        const d = card.querySelector(".delta");
+        if (data.changePct==null) { d.textContent = ""; d.className = "delta"; }
+        else { d.textContent = `${data.changePct>=0?"▲":"▼"} ${Math.abs(data.changePct).toFixed(2)}%`; d.className = "delta " + (data.changePct>=0 ? "up":"down"); }
+      } else {
+        card.querySelector(".src").textContent = "No free source";
+        card.querySelector(".price").textContent = "—";
+        card.querySelector(".delta").textContent = "";
+      }
+    }
+
+    ["NVDA","QQQ","SPY","VOO","VT","USDJPY","EURUSD","BTC","ETH"].forEach(addQuote);
+
+    // ===== Macro News via rss2json (no key, best-effort; some feeds may block CORS) =====
+    const feeds = [
+      { name:"Federal Reserve", url:"https://www.federalreserve.gov/feeds/press_all.xml" },
+      { name:"ECB", url:"https://www.ecb.europa.eu/press/pr/date/html/index.en.html" }, // will fallback to link
+      { name:"Bank of Japan", url:"https://www.boj.or.jp/en/whatsnew/index.xml" },
+      { name:"US BLS (News)", url:"https://www.bls.gov/bls/news-release/home.htm" }, // fallback
+      { name:"US BEA (News)", url:"https://www.bea.gov/news/rss.xml" },
+      { name:"Eurostat (News)", url:"https://ec.europa.eu/eurostat/rss/en/news" },
+      { name:"UK ONS (News)", url:"https://www.ons.gov.uk/news/rss" }
+    ];
+    const newsEl = document.getElementById("news");
+
+    function renderNewsItem(src, title, link, pubDate) {
+      const div = document.createElement("div");
+      div.className = "news-item";
+      div.innerHTML = `
+        <div class="src">${src} • <span class="time">${pubDate || ""}</span></div>
+        <div class="title"><a href="${link}" target="_blank" rel="noopener">${title}</a></div>
+      `;
+      newsEl.appendChild(div);
+    }
+
+    async function tryRss2Json(feed) {
+      try {
+        const u = "https://api.rss2json.com/v1/api.json?rss_url=" + encodeURIComponent(feed.url);
+        const r = await fetch(u);
+        if (!r.ok) throw new Error("rss2json blocked");
+        const j = await r.json();
+        const items = j?.items?.slice(0, 3) || [];
+        items.forEach(it => renderNewsItem(feed.name, it.title, it.link, new Date(it.pubDate).toLocaleString()));
+        return items.length > 0;
+      } catch (e) {
+        return false;
+      }
+    }
+
+    function fallbackNews(feed) {
+      renderNewsItem(feed.name, "Open site for latest releases →", feed.url, "");
+    }
+
+    (async () => {
+      for (const f of feeds) {
+        const ok = await tryRss2Json(f);
+        if (!ok) fallbackNews(f);
+      }
+    })();
+  </script>
+</body>
+</html>
